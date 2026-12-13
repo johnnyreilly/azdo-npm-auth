@@ -91,14 +91,16 @@ Each round:
 
 Then start the next round.
 
-## Commands
+## Commands the permission rules expect
 
-Spell these the same way every time:
+`.claude/settings.json` allows a few exact forms and refuses the rest, so
+spell them this way:
 
-- Push with `git push -u origin <branch>`, not a bare `git push`.
+- Push with `git push -u origin <branch>`, every time, not a bare
+  `git push`.
 - Post a reply or a comment by building the JSON with `jq` and piping it to
-  `gh api … --input -`, as the reviewer does, so that quotes and backslashes
-  in the text survive:
+  `gh api … --input -`, as the reviewer does, so that the text never appears
+  in the `gh api` command itself (some words in it would be refused there):
 
   ```bash
   jq -n --arg body '<the reply>' '{ body: $body }' \
