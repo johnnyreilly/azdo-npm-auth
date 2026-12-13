@@ -7,6 +7,9 @@ import { fallbackLogger, type Logger } from "./shared/cli/logger.js";
 const BEGIN_MARKER = "; begin auth token";
 const END_MARKER = "; end auth token";
 
+/** Read and write for the file's owner, nothing for anyone else */
+const OWNER_ONLY = 0o600;
+
 /**
  * Merges new auth token blocks into existing .npmrc content.
  * Existing auth blocks for the same registry are replaced in place.
@@ -90,8 +93,28 @@ export async function writeNpmrc({
 
 		const merged = mergeNpmrcContent(existingContent, npmrc);
 
-		// Write the content to the .npmrc file
-		await fs.writeFile(userNpmrcPath, merged);
+		// The file holds a token, so only its owner should be able to read it
+		// (as npm itself ensures when it writes the user .npmrc). The mode given
+		// here applies only if this creates the file
+		const file = await fs.open(userNpmrcPath, "w", OWNER_ONLY);
+		try {
+			// An existing file keeps the mode it had, so restrict it too, before
+			// the token is written to it
+			try {
+				await file.chmod(OWNER_ONLY);
+			} catch (chmodError) {
+				// eg a filesystem without permissions: say so and carry on, as failing
+				// here would stop the tool working where it did before
+				logger.error(
+					`Could not restrict ${userNpmrcPath} to its owner (${chmodError instanceof Error ? chmodError.message : ""}): other users of this machine may be able to read it`,
+				);
+			}
+
+			// Write the content to the .npmrc file
+			await file.writeFile(merged);
+		} finally {
+			await file.close();
+		}
 	} catch (error) {
 		const errorMessage = `Error writing users .npmrc to ${userNpmrcPath}: ${error instanceof Error ? error.message : ""}`;
 		throw new Error(errorMessage, { cause: error });
