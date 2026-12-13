@@ -1,6 +1,10 @@
 import type { ParsedProjectNpmrc } from "./types.js";
 
-import { makeParsedProjectNpmrcFromRegistry } from "./projectNpmrcShared.js";
+import {
+	describeRegistryHost,
+	isAzureDevOpsRegistry,
+	makeParsedProjectNpmrcFromRegistry,
+} from "./projectNpmrcShared.js";
 import { fallbackLogger, type Logger } from "./shared/cli/logger.js";
 import { readFileSafe } from "./shared/readFileSafe.js";
 
@@ -56,7 +60,25 @@ export async function projectNpmrcParse({
 		throw new Error(`No .npmrc found at: ${npmrcPath}`);
 	}
 
-	const matches = parseNpmrcContent(npmrcContents);
+	// a project .npmrc can list registries which are nothing to do with Azure DevOps;
+	// the token must never be written against those, so they are left out here
+	const matches = parseNpmrcContent(npmrcContents).filter(
+		({ registry, scope }) => {
+			if (isAzureDevOpsRegistry(registry)) {
+				return true;
+			}
+
+			logger.info(
+				`Skipping the ${scope ? `${scope} ` : ""}registry at ${describeRegistryHost(registry)}: it is not an Azure DevOps feed (https://pkgs.dev.azure.com/… or https://ORGANIZATION.pkgs.visualstudio.com/…), so no token will be written for it`,
+			);
+
+			return false;
+		},
+	);
+
+	if (matches.length === 0) {
+		throw new Error(`No Azure DevOps registry found in project .npmrc`);
+	}
 
 	return matches.map(({ registry, scope, fullRegistryMatch }) =>
 		makeParsedProjectNpmrcFromRegistry({
