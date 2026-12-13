@@ -13,13 +13,15 @@ pnpm install
 
 ## Building
 
-Run [**tsup**](https://tsup.egoist.dev) locally to build source files from `src/` into output files in `lib/`:
+Run the [TypeScript](https://www.typescriptlang.org) compiler locally to build source files from `src/` into output files in `lib/`:
 
 ```shell
 pnpm build
 ```
 
-Add `--watch` to run the builder in a watch mode that continuously cleans and recreates `lib/` as you save files:
+The build empties `lib/` first, then compiles with `tsconfig.build.json`, which leaves the tests out.
+
+Add `--watch` to run the compiler in a watch mode that recompiles into `lib/` as you save files:
 
 ```shell
 pnpm build --watch

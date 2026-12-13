@@ -27,7 +27,7 @@
 		"lib/"
 	],
 	"scripts": {
-		"build": "tsup",
+		"build": "node -e \"require('node:fs').rmSync('lib', { force: true, recursive: true })\" && tsc -p tsconfig.build.json",
 		"format": "prettier .",
 		"knip": "knip",
 		"lint": "eslint . --max-warnings 0",
@@ -71,7 +71,6 @@
 		"prettier-plugin-curly": "^0.4.1",
 		"prettier-plugin-packagejson": "^3.0.2",
 		"prettier-plugin-sh": "^0.18.1",
-		"tsup": "^8.5.1",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.61.0",
 		"vitest": "^4.1.8"
