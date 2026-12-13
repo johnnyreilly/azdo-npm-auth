@@ -30,6 +30,7 @@ describe("projectNpmrcRegistry", () => {
 		"https://artifactory.example.com/artifactory/api/npm/npm-remote/",
 		"https://pkgs.dev.azure.com.example.com/johnnyreilly/_packaging/feed/npm/registry/",
 		"https://example.com/pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
 	])("errors on %s, which is not an Azure DevOps feed", (registry) => {
 		expect(() =>
 			projectNpmrcRegistry({

@@ -40,6 +40,19 @@ describe("isAzureDevOpsRegistry", () => {
 		// npm expands ${VAR} when it loads an .npmrc, so this host is whatever the environment says
 		"https://${FOO}.pkgs.visualstudio.com/_packaging/feed/npm/registry/",
 		"https://johnny_reilly.pkgs.visualstudio.com/_packaging/feed/npm/registry/",
+		// npm un-escapes \; when it loads an .npmrc, so it reads these as a host under example.com
+		"https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://johnnyreilly.pkgs.visualstudio.com\\;.evil.example.com/_packaging/feed/npm/registry/",
+		// a backslash has no place in a feed URL, wherever it is
+		"https://pkgs.dev.azure.com\\@evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com/johnnyreilly\\;/_packaging/feed/npm/registry/",
+		// the text must start with the host exactly, not only parse to it
+		"https://pkgs.dev.azure%2ecom/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.\tazure.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com:443/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com:8443/johnnyreilly/_packaging/feed/npm/registry/",
+		"https:pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com",
 		// credentials in the URL are never part of an Azure DevOps feed URL
 		"https://user:secret@pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
 	])("rejects %s", (registry) => {
@@ -69,6 +82,10 @@ describe("describeRegistry", () => {
 		],
 		["https://registry.npmjs.org/", "registry.npmjs.org"],
 		["stuff", "an unreadable URL"],
+		[
+			"https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
+			"an unreadable URL",
+		],
 	])("gives only the host of %s", (registry, expected) => {
 		expect(describeRegistry(registry)).toBe(expected);
 	});

@@ -152,6 +152,22 @@ always-auth=true`);
 		expect(result.map(({ scope }) => scope)).toEqual(["@myorg"]);
 	});
 
+	it("skips a registry that npm would read as another host once it un-escapes the line", async () => {
+		mockReadFile.mockResolvedValue(`registry=https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/
+@myorg:registry=https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/`);
+		const logger = { error: vi.fn(), info: vi.fn() };
+
+		const result = await projectNpmrcParse({
+			logger,
+			npmrcPath: "/home/john/code/github/azdo-npm-auth/.npmrc",
+		});
+
+		expect(result.map(({ scope }) => scope)).toEqual(["@myorg"]);
+		expect(
+			logger.info.mock.calls.map(([message]) => String(message)),
+		).toContainEqual(expect.stringMatching(/^Skipping the registry at /));
+	});
+
 	it("does not log credentials held in a skipped registry URL", async () => {
 		mockReadFile.mockResolvedValue(`registry=https://user:secret@artifactory.example.com/artifactory/api/npm/npm-remote/
 @myorg:registry=https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/`);

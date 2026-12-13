@@ -28,6 +28,11 @@ export function describeRegistry(registry: string): string {
  * the host alone, without any path, query or credentials from the URL
  */
 export function describeRegistryHost(registry: string): string {
+	// with a backslash in it, npm and `new URL()` can disagree about the host
+	if (registry.includes("\\")) {
+		return "an unreadable URL";
+	}
+
 	return parseUrl(registry)?.host ?? "an unreadable URL";
 }
 
@@ -46,8 +51,22 @@ export function isAzureDevOpsRegistry(registry: string): boolean {
 		return false;
 	}
 
+	if (
+		url.hostname !== azureDevOpsHost &&
+		!azureDevOpsLegacyHost.test(url.hostname)
+	) {
+		return false;
+	}
+
+	// What is written to the user .npmrc is the text of the registry, not the
+	// parsed URL, and npm does not read that text as `new URL()` does: it first
+	// un-escapes `\;` and `\#`, and expands `${VAR}`. So parsing to the right
+	// host is not enough. The text itself must start with that host, exactly,
+	// which fixes the host of every key written from it whatever npm does with
+	// the rest. A backslash has no place in a feed URL at all
 	return (
-		url.hostname === azureDevOpsHost || azureDevOpsLegacyHost.test(url.hostname)
+		!registry.includes("\\") &&
+		registry.toLowerCase().startsWith(`https://${url.hostname}/`)
 	);
 }
 
