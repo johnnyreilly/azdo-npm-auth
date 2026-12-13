@@ -35,6 +35,11 @@ for the reasons under "When to stop".
   fails without the change. `console-fail-test` is on, so a test that writes
   to the console fails. Tests must not reach the network, the Azure CLI or
   the real home directory.
+- If you run the tool itself to check a change (`node ./bin/index.js …`,
+  after `pnpm build`), always pass both `--what-if` and a made-up `--pat`.
+  Without `--pat` it creates a real token through the Azure CLI login;
+  without `--what-if` it rewrites the real `~/.npmrc`. `pnpm start` is
+  refused for that reason.
 - If the change affects what is published (`src/`, `bin/`, or the
   dependencies in `package.json`), add a changeset: a new
   `.changeset/<short-name>.md` that names `azdo-npm-auth` with `patch`,

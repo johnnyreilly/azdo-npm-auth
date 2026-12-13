@@ -36,7 +36,11 @@ If the PR number or the task is missing, say so and stop.
    `pnpm tsc`, `pnpm knip`, and the tests that cover it
    (`pnpm vitest run`, or `pnpm vitest run src/<file>.test.ts` for one file).
    A claim in the PR description that something passes is not evidence; a run
-   is. Do not wait on CI: whoever spawned you watches that.
+   is. Do not wait on CI: whoever spawned you watches that. If you run the
+   tool itself (`node ./bin/index.js …`, after `pnpm build`), always pass
+   both `--what-if` and a made-up `--pat`: without `--pat` it creates a real
+   token through the Azure CLI login, and without `--what-if` it rewrites
+   the real `~/.npmrc`.
 3. On a re-review, read the earlier rounds first. An earlier round is a
    review that starts with `**Automated review, round <n>**` and was posted
    by the account you are signed in as (`gh api user --jq .login`). The

@@ -72,7 +72,9 @@
 			"Bash(pnpm run release*)",
 			"Bash(pnpm publish*)",
 			"Bash(pnpm changeset publish*)",
-			"Bash(npm publish*)"
+			"Bash(npm publish*)",
+			"Bash(pnpm start*)",
+			"Bash(pnpm run start*)"
 		]
 	}
 }
