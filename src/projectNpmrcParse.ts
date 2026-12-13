@@ -1,7 +1,7 @@
 import type { ParsedProjectNpmrc } from "./types.js";
 
 import {
-	describeRegistryHost,
+	describeRefusedRegistry,
 	isAzureDevOpsRegistry,
 	makeParsedProjectNpmrcFromRegistry,
 } from "./projectNpmrcShared.js";
@@ -69,7 +69,7 @@ export async function projectNpmrcParse({
 			}
 
 			logger.info(
-				`Skipping the ${scope ? `${scope} ` : ""}registry at ${describeRegistryHost(registry)}: it is not an Azure DevOps Services feed (https://pkgs.dev.azure.com/… or https://ORGANIZATION.pkgs.visualstudio.com/…), so no token will be written for it`,
+				`Skipping the ${scope ? `${scope} ` : ""}registry at ${describeRefusedRegistry(registry)}: it is not an Azure DevOps Services feed (https://pkgs.dev.azure.com/… or https://ORGANIZATION.pkgs.visualstudio.com/…), so no token will be written for it`,
 			);
 
 			return false;

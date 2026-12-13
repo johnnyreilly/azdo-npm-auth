@@ -31,6 +31,7 @@ describe("projectNpmrcRegistry", () => {
 		"https://pkgs.dev.azure.com.example.com/johnnyreilly/_packaging/feed/npm/registry/",
 		"https://example.com/pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
 		"https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
+		"https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/\n//evil.example.com/",
 	])("errors on %s, which is not an Azure DevOps feed", (registry) => {
 		expect(() =>
 			projectNpmrcRegistry({

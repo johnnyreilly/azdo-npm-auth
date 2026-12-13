@@ -168,6 +168,26 @@ always-auth=true`);
 		).toContainEqual(expect.stringMatching(/^Skipping the registry at /));
 	});
 
+	it("says why a registry at the right host is skipped when it is not written as a feed URL", async () => {
+		mockReadFile.mockResolvedValue(`@f:registry=https://pkgs.dev.azure.com:443/johnnyreilly/_packaging/feed/npm/registry/
+@myorg:registry=https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/`);
+		const logger = { error: vi.fn(), info: vi.fn() };
+
+		const result = await projectNpmrcParse({
+			logger,
+			npmrcPath: "/home/john/code/github/azdo-npm-auth/.npmrc",
+		});
+
+		expect(result.map(({ scope }) => scope)).toEqual(["@myorg"]);
+		expect(
+			logger.info.mock.calls.map(([message]) => String(message)),
+		).toContainEqual(
+			expect.stringContaining(
+				"Skipping the @f registry at pkgs.dev.azure.com (not written as https://pkgs.dev.azure.com/…): it is not an Azure DevOps Services feed",
+			),
+		);
+	});
+
 	it("does not log credentials held in a skipped registry URL", async () => {
 		mockReadFile.mockResolvedValue(`registry=https://user:secret@artifactory.example.com/artifactory/api/npm/npm-remote/
 @myorg:registry=https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/`);

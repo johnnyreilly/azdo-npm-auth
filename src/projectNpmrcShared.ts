@@ -14,26 +14,33 @@ const azureDevOpsHost = "pkgs.dev.azure.com";
 const azureDevOpsLegacyHost = /^[a-z\d-]+\.pkgs\.visualstudio\.com$/;
 
 /**
+ * How to refer, in output, to a registry which is not accepted as an Azure
+ * DevOps Services feed: by its host alone, without any path, query or
+ * credentials from the URL
+ */
+export function describeRefusedRegistry(registry: string): string {
+	const url = parseUrl(registry);
+
+	// with one of these in it, npm and `new URL()` can disagree about the host
+	if (!url || hasBackslashOrControlCharacter(registry)) {
+		return "an unreadable URL";
+	}
+
+	// at the right host, but refused for how it is written (a port, credentials,
+	// http, …): naming the host alone would read as a contradiction
+	return isAzureDevOpsHost(url.hostname)
+		? `${url.hostname} (not written as https://${url.hostname}/…)`
+		: url.host;
+}
+
+/**
  * How to refer to a registry in output: in full when it is an Azure DevOps
- * feed (which cannot hold credentials), otherwise by its host alone
+ * Services feed (which cannot hold credentials), otherwise by its host alone
  */
 export function describeRegistry(registry: string): string {
 	return isAzureDevOpsRegistry(registry)
 		? registry
-		: describeRegistryHost(registry);
-}
-
-/**
- * A description of where a registry lives which is safe to log:
- * the host alone, without any path, query or credentials from the URL
- */
-export function describeRegistryHost(registry: string): string {
-	// with a backslash in it, npm and `new URL()` can disagree about the host
-	if (registry.includes("\\")) {
-		return "an unreadable URL";
-	}
-
-	return parseUrl(registry)?.host ?? "an unreadable URL";
+		: describeRefusedRegistry(registry);
 }
 
 /**
@@ -51,21 +58,19 @@ export function isAzureDevOpsRegistry(registry: string): boolean {
 		return false;
 	}
 
-	if (
-		url.hostname !== azureDevOpsHost &&
-		!azureDevOpsLegacyHost.test(url.hostname)
-	) {
+	if (!isAzureDevOpsHost(url.hostname)) {
 		return false;
 	}
 
 	// What is written to the user .npmrc is the text of the registry, not the
 	// parsed URL, and npm does not read that text as `new URL()` does: it first
 	// un-escapes `\;` and `\#`, and expands `${VAR}`. So parsing to the right
-	// host is not enough. The text itself must start with that host, exactly,
-	// which fixes the host of every key written from it whatever npm does with
-	// the rest. A backslash has no place in a feed URL at all
+	// host is not enough. The text must hold no backslash and no control
+	// character (a line break would put what follows it on a line of its own),
+	// and it must start with the accepted host, exactly. Together those fix the
+	// host of every key written from it, whatever npm does with the rest
 	return (
-		!registry.includes("\\") &&
+		!hasBackslashOrControlCharacter(registry) &&
 		registry.toLowerCase().startsWith(`https://${url.hostname}/`)
 	);
 }
@@ -89,7 +94,7 @@ export function makeParsedProjectNpmrcFromRegistry({
 	}
 	if (!isAzureDevOpsRegistry(registry)) {
 		throw new Error(
-			`The registry at ${describeRegistryHost(registry)} is not an Azure DevOps Services feed; expected a URL at ${azureDevOpsHost} or ORGANIZATION.pkgs.visualstudio.com`,
+			`The registry at ${describeRefusedRegistry(registry)} is not an Azure DevOps Services feed; expected a URL that starts https://${azureDevOpsHost}/ or https://ORGANIZATION.pkgs.visualstudio.com/`,
 		);
 	}
 	const urlWithoutRegistryAtStart = registry.replace("https:", "");
@@ -116,6 +121,14 @@ export function makeParsedProjectNpmrcFromRegistry({
 		organization,
 		scope,
 	};
+}
+
+function hasBackslashOrControlCharacter(value: string): boolean {
+	return /[\\\p{Cc}]/u.test(value);
+}
+
+function isAzureDevOpsHost(hostname: string): boolean {
+	return hostname === azureDevOpsHost || azureDevOpsLegacyHost.test(hostname);
 }
 
 function parseUrl(value: string): undefined | URL {

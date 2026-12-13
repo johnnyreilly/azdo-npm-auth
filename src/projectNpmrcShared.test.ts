@@ -53,6 +53,10 @@ describe("isAzureDevOpsRegistry", () => {
 		"https://pkgs.dev.azure.com:8443/johnnyreilly/_packaging/feed/npm/registry/",
 		"https:pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
 		"https://pkgs.dev.azure.com",
+		// a line break would put whatever follows it on a line of its own in the user .npmrc
+		"https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/\n//evil.example.com/",
+		"https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/\r//evil.example.com/",
+		"https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/\u0000",
 		// credentials in the URL are never part of an Azure DevOps feed URL
 		"https://user:secret@pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
 	])("rejects %s", (registry) => {
@@ -78,7 +82,23 @@ describe("describeRegistry", () => {
 		],
 		[
 			"https://user:secret@pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
-			"pkgs.dev.azure.com",
+			"pkgs.dev.azure.com (not written as https://pkgs.dev.azure.com/…)",
+		],
+		[
+			"https://pkgs.dev.azure.com:443/johnnyreilly/_packaging/feed/npm/registry/",
+			"pkgs.dev.azure.com (not written as https://pkgs.dev.azure.com/…)",
+		],
+		[
+			"http://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
+			"pkgs.dev.azure.com (not written as https://pkgs.dev.azure.com/…)",
+		],
+		[
+			"https://johnnyreilly.pkgs.visualstudio.com:443/_packaging/feed/npm/registry/",
+			"johnnyreilly.pkgs.visualstudio.com (not written as https://johnnyreilly.pkgs.visualstudio.com/…)",
+		],
+		[
+			"https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/\n//evil.example.com/",
+			"an unreadable URL",
 		],
 		["https://registry.npmjs.org/", "registry.npmjs.org"],
 		["stuff", "an unreadable URL"],
@@ -86,7 +106,7 @@ describe("describeRegistry", () => {
 			"https://pkgs.dev.azure.com\\;.evil.example.com/johnnyreilly/_packaging/feed/npm/registry/",
 			"an unreadable URL",
 		],
-	])("gives only the host of %s", (registry, expected) => {
+	])("describes %s without its path or credentials", (registry, expected) => {
 		expect(describeRegistry(registry)).toBe(expected);
 	});
 });
@@ -101,6 +121,18 @@ describe("makeParsedProjectNpmrcFromRegistry", () => {
 			}),
 		).toThrow(
 			"The registry at artifactory.example.com is not an Azure DevOps Services feed",
+		);
+	});
+
+	it("says how the URL must start when it is at the right host but not written as a feed URL", () => {
+		expect(() =>
+			makeParsedProjectNpmrcFromRegistry({
+				logger,
+				registry:
+					"https://pkgs.dev.azure.com:443/johnnyreilly/_packaging/feed/npm/registry/",
+			}),
+		).toThrow(
+			"The registry at pkgs.dev.azure.com (not written as https://pkgs.dev.azure.com/…) is not an Azure DevOps Services feed; expected a URL that starts https://pkgs.dev.azure.com/ or https://ORGANIZATION.pkgs.visualstudio.com/",
 		);
 	});
 
