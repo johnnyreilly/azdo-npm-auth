@@ -69,7 +69,7 @@ export async function projectNpmrcParse({
 			}
 
 			logger.info(
-				`Skipping the ${scope ? `${scope} ` : ""}registry at ${describeRegistryHost(registry)}: it is not an Azure DevOps feed (https://pkgs.dev.azure.com/… or https://ORGANIZATION.pkgs.visualstudio.com/…), so no token will be written for it`,
+				`Skipping the ${scope ? `${scope} ` : ""}registry at ${describeRegistryHost(registry)}: it is not an Azure DevOps Services feed (https://pkgs.dev.azure.com/… or https://ORGANIZATION.pkgs.visualstudio.com/…), so no token will be written for it`,
 			);
 
 			return false;
@@ -77,7 +77,9 @@ export async function projectNpmrcParse({
 	);
 
 	if (matches.length === 0) {
-		throw new Error(`No Azure DevOps registry found in project .npmrc`);
+		throw new Error(
+			`No Azure DevOps Services registry found in project .npmrc`,
+		);
 	}
 
 	return matches.map(({ registry, scope, fullRegistryMatch }) =>

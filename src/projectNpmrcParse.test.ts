@@ -127,7 +127,7 @@ always-auth=true`);
 		const logged = logger.info.mock.calls.map(([message]) => String(message));
 		expect(logged).toContainEqual(
 			expect.stringMatching(
-				/Skipping.*registry\.npmjs\.org.*not an Azure DevOps feed/,
+				/Skipping.*registry\.npmjs\.org.*not an Azure DevOps Services feed/,
 			),
 		);
 		expect(logged).toContainEqual(
@@ -178,7 +178,9 @@ always-auth=true`);
 				logger: { error: vi.fn(), info: vi.fn() },
 				npmrcPath: "/home/john/code/github/azdo-npm-auth/.npmrc",
 			}),
-		).rejects.toThrow("No Azure DevOps registry found in project .npmrc");
+		).rejects.toThrow(
+			"No Azure DevOps Services registry found in project .npmrc",
+		);
 	});
 });
 

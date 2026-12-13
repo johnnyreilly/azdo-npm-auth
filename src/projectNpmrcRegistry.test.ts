@@ -36,6 +36,38 @@ describe("projectNpmrcRegistry", () => {
 				logger: { error: vi.fn(), info: vi.fn() },
 				registry,
 			}),
-		).toThrow("is not an Azure DevOps feed");
+		).toThrow("is not an Azure DevOps Services feed");
+	});
+
+	it("does not log credentials held in a refused registry URL", () => {
+		const logger = { error: vi.fn(), info: vi.fn() };
+
+		expect(() =>
+			projectNpmrcRegistry({
+				logger,
+				registry:
+					"https://user:secret@artifactory.example.com/artifactory/api/npm/npm-remote/",
+			}),
+		).toThrow("artifactory.example.com");
+
+		const logged = [...logger.info.mock.calls, ...logger.error.mock.calls]
+			.map(([message]) => String(message))
+			.join("\n");
+		expect(logged).toContain("artifactory.example.com");
+		expect(logged).not.toContain("secret");
+	});
+
+	it("logs an Azure DevOps registry in full", () => {
+		const logger = { error: vi.fn(), info: vi.fn() };
+
+		projectNpmrcRegistry({
+			logger,
+			registry:
+				"https://pkgs.dev.azure.com/johnnyreilly/_packaging/npmrc-script-organization/npm/registry/",
+		});
+
+		expect(logger.info).toHaveBeenCalledWith(
+			"Parsing from registry: https://pkgs.dev.azure.com/johnnyreilly/_packaging/npmrc-script-organization/npm/registry/",
+		);
 	});
 });

@@ -4,8 +4,24 @@ import type { ParsedProjectNpmrc } from "./types.js";
 /** The host of Azure DevOps feeds, eg `https://pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/` */
 const azureDevOpsHost = "pkgs.dev.azure.com";
 
-/** The older host of Azure DevOps feeds, eg `https://johnnyreilly.pkgs.visualstudio.com/_packaging/feed/npm/registry/` */
-const azureDevOpsLegacyHost = /^[^.]+\.pkgs\.visualstudio\.com$/;
+/**
+ * The older host of Azure DevOps feeds, eg `https://johnnyreilly.pkgs.visualstudio.com/_packaging/feed/npm/registry/`
+ *
+ * An organization name is letters, digits and hyphens. Nothing else is allowed
+ * in its place: npm expands `${VAR}` when it loads an .npmrc, so a host of
+ * `${VAR}.pkgs.visualstudio.com` could become any host at all
+ */
+const azureDevOpsLegacyHost = /^[a-z\d-]+\.pkgs\.visualstudio\.com$/;
+
+/**
+ * How to refer to a registry in output: in full when it is an Azure DevOps
+ * feed (which cannot hold credentials), otherwise by its host alone
+ */
+export function describeRegistry(registry: string): string {
+	return isAzureDevOpsRegistry(registry)
+		? registry
+		: describeRegistryHost(registry);
+}
 
 /**
  * A description of where a registry lives which is safe to log:
@@ -16,7 +32,8 @@ export function describeRegistryHost(registry: string): string {
 }
 
 /**
- * Is the registry an Azure DevOps feed?
+ * Is the registry an Azure DevOps Services feed? (A feed on any other host,
+ * an on-premises Azure DevOps Server included, is not.)
  *
  * The token this tool writes is an Azure DevOps one, and npm sends it to
  * whichever registry it is written against. So this compares the parsed
@@ -53,7 +70,7 @@ export function makeParsedProjectNpmrcFromRegistry({
 	}
 	if (!isAzureDevOpsRegistry(registry)) {
 		throw new Error(
-			`The registry at ${describeRegistryHost(registry)} is not an Azure DevOps feed; expected a URL at ${azureDevOpsHost} or ORGANIZATION.pkgs.visualstudio.com`,
+			`The registry at ${describeRegistryHost(registry)} is not an Azure DevOps Services feed; expected a URL at ${azureDevOpsHost} or ORGANIZATION.pkgs.visualstudio.com`,
 		);
 	}
 	const urlWithoutRegistryAtStart = registry.replace("https:", "");

@@ -41,7 +41,7 @@ npm_config_registry=https://registry.npmjs.org npx azdo-npm-auth
 
 But passing the `--registry` flag directly is the recommended approach.
 
-A project `.npmrc` file can list registries which are not Azure DevOps feeds (the public npm registry, GitHub Packages, Artifactory and so on). `azdo-npm-auth` only writes credentials for Azure DevOps feeds: that is registries at `https://pkgs.dev.azure.com/` or `https://ORGANIZATION.pkgs.visualstudio.com/`. Any other registry in the file is skipped, with a message saying so, and your Azure DevOps token is never written against it. If the file contains no Azure DevOps feed, `azdo-npm-auth` exits with an error.
+A project `.npmrc` file can list registries which are not Azure DevOps feeds (the public npm registry, GitHub Packages, Artifactory and so on). `azdo-npm-auth` only writes credentials for Azure DevOps Services feeds: that is registries at `https://pkgs.dev.azure.com/` or `https://ORGANIZATION.pkgs.visualstudio.com/`. Any other registry in the file is skipped, with a message saying so, and your Azure DevOps token is never written against it. That includes a feed on an on-premises Azure DevOps Server, which `azdo-npm-auth` does not support. If the file contains no Azure DevOps Services feed, `azdo-npm-auth` exits with an error.
 
 ### `registry` mode
 
@@ -53,7 +53,7 @@ npx -y --registry https://registry.npmjs.org azdo-npm-auth --registry https://pk
 
 There's two `--registry` values in the above command. The first is the public npm registry which is where we want to access `azdo-npm-auth`. The second is the registry to use to create the user `.npmrc` file. You will need to change this second value to match your private npm registry feed URL. (This can be found in `Azure DevOps` > `Artifacts` > `Connect to feed` > `npm` or in a local `.npmrc` file).
 
-The supplied `registry` value must be an Azure DevOps feed, as described above; any other URL is rejected with an error.
+The supplied `registry` value must be an Azure DevOps Services feed, as described above; any other URL is rejected with an error.
 
 ### `make` mode
 

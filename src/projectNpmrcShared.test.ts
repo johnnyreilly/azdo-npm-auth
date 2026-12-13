@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+	describeRegistry,
 	isAzureDevOpsRegistry,
 	makeParsedProjectNpmrcFromRegistry,
 } from "./projectNpmrcShared.js";
@@ -36,10 +37,40 @@ describe("isAzureDevOpsRegistry", () => {
 		"https://examplepkgs.visualstudio.com/_packaging/feed/npm/registry/",
 		"https://pkgs.visualstudio.com/_packaging/feed/npm/registry/",
 		"https://example.com/johnnyreilly.pkgs.visualstudio.com/_packaging/feed/npm/registry/",
+		// npm expands ${VAR} when it loads an .npmrc, so this host is whatever the environment says
+		"https://${FOO}.pkgs.visualstudio.com/_packaging/feed/npm/registry/",
+		"https://johnny_reilly.pkgs.visualstudio.com/_packaging/feed/npm/registry/",
 		// credentials in the URL are never part of an Azure DevOps feed URL
 		"https://user:secret@pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
 	])("rejects %s", (registry) => {
 		expect(isAzureDevOpsRegistry(registry)).toBe(false);
+	});
+});
+
+describe("describeRegistry", () => {
+	it("gives an Azure DevOps feed in full", () => {
+		expect(
+			describeRegistry(
+				"https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/",
+			),
+		).toBe(
+			"https://pkgs.dev.azure.com/johnnyreilly/_packaging/organization-feed-name/npm/registry/",
+		);
+	});
+
+	it.each([
+		[
+			"https://user:secret@artifactory.example.com/artifactory/api/npm/npm-remote/",
+			"artifactory.example.com",
+		],
+		[
+			"https://user:secret@pkgs.dev.azure.com/johnnyreilly/_packaging/feed/npm/registry/",
+			"pkgs.dev.azure.com",
+		],
+		["https://registry.npmjs.org/", "registry.npmjs.org"],
+		["stuff", "an unreadable URL"],
+	])("gives only the host of %s", (registry, expected) => {
+		expect(describeRegistry(registry)).toBe(expected);
 	});
 });
 
@@ -51,7 +82,9 @@ describe("makeParsedProjectNpmrcFromRegistry", () => {
 				registry:
 					"https://artifactory.example.com/artifactory/api/npm/npm-remote/",
 			}),
-		).toThrow("is not an Azure DevOps feed");
+		).toThrow(
+			"The registry at artifactory.example.com is not an Azure DevOps Services feed",
+		);
 	});
 
 	it("does not repeat credentials from the registry URL in its error", () => {
