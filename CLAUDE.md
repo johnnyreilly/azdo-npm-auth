@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Common Commands
 
-- **Build:** `pnpm build` (uses tsup, outputs to `lib/`)
+- **Build:** `pnpm build` (uses `tsc` with `tsconfig.build.json`, outputs to `lib/`)
 - **Build watch:** `pnpm build --watch`
 - **Test:** `pnpm test` (vitest)
 - **Run single test:** `pnpm test src/projectNpmrcParse.test.ts`
