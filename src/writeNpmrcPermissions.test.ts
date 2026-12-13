@@ -6,7 +6,7 @@ import {
 	stat,
 	writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import os, { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,16 +14,15 @@ import { writeNpmrc } from "./writeNpmrc.js";
 
 // These tests write real files, so that the permissions asserted are the ones
 // the operating system reports. The home directory is a temporary directory:
-// the real one is never touched.
+// the real one is never touched, however the code under test imports homedir.
 const home = vi.hoisted(() => ({ directory: "" }));
 
 vi.mock("node:os", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:os")>();
 
-	return {
-		...actual,
-		default: { ...actual, homedir: () => home.directory },
-	};
+	const homedir = () => home.directory;
+
+	return { ...actual, default: { ...actual, homedir }, homedir };
 });
 
 const authBlock = `; begin auth token
@@ -47,6 +46,11 @@ describe.skipIf(process.platform === "win32")("writeNpmrc permissions", () => {
 
 	afterEach(async () => {
 		await rm(home.directory, { force: true, recursive: true });
+	});
+
+	it("stands in for the home directory, whichever way it is imported", () => {
+		expect(os.homedir()).toBe(home.directory);
+		expect(homedir()).toBe(home.directory);
 	});
 
 	it("creates the user .npmrc readable and writable by its owner only", async () => {
