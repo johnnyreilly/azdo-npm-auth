@@ -13,6 +13,7 @@ import {
 	writeNpmrc,
 } from "../index.js";
 import { projectNpmrcRegistry } from "../projectNpmrcRegistry.js";
+import { describeRegistry } from "../projectNpmrcShared.js";
 import { withSpinner } from "../shared/cli/spinners.js";
 import { StatusCodes } from "../shared/codes.js";
 import { options } from "../shared/options/args.js";
@@ -118,7 +119,7 @@ export async function bin(args: string[]) {
 	const optionsSuffix =
 		`- mode: ${projectNpmrcMode}\n` +
 		(projectNpmrcMode === "registry"
-			? `- registry: ${registry ?? ""}`
+			? `- registry: ${describeRegistry(registry ?? "")}`
 			: projectNpmrcMode === "parse"
 				? `- config: ${config ?? "[NONE SUPPLIED - WILL USE DEFAULT LOCATION]"}`
 				: `- organization: ${organization ?? ""}\n- project: ${project ?? ""}\n- feed: ${feed ?? ""}`);

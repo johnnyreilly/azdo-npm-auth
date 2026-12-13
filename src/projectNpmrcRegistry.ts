@@ -1,6 +1,9 @@
 import type { ParsedProjectNpmrc } from "./types.js";
 
-import { makeParsedProjectNpmrcFromRegistry } from "./projectNpmrcShared.js";
+import {
+	describeRegistry,
+	makeParsedProjectNpmrcFromRegistry,
+} from "./projectNpmrcShared.js";
 import { fallbackLogger, type Logger } from "./shared/cli/logger.js";
 
 /**
@@ -13,7 +16,7 @@ export function projectNpmrcRegistry({
 	registry: string;
 	logger?: Logger;
 }): ParsedProjectNpmrc {
-	logger.info(`Parsing from registry: ${registry}`);
+	logger.info(`Parsing from registry: ${describeRegistry(registry)}`);
 
 	return makeParsedProjectNpmrcFromRegistry({ registry, logger });
 }
