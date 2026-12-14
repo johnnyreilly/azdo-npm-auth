@@ -101,3 +101,29 @@ Add `--watch` to keep the type checker running in a watch mode that updates the 
 ```shell
 pnpm tsc --watch
 ```
+
+## Smoke Testing Against a Real Feed
+
+The tests never talk to Azure DevOps, so they cannot tell you that a token made by `azdo-npm-auth` is accepted by a real feed.
+`scripts/smoke-test.sh` checks that by hand, on macOS and Linux.
+It is worth running after a release.
+
+In a project which installs from an Azure DevOps feed, first run the version of `azdo-npm-auth` you want to check, for example the latest published one:
+
+```shell
+npx --yes azdo-npm-auth@latest
+```
+
+Then run the script, giving it that project's directory (or run it from that directory, with no argument):
+
+```shell
+PATH_TO_AZDO_NPM_AUTH/scripts/smoke-test.sh PATH_TO_PROJECT
+```
+
+It runs `pnpm install` in that project with only a copy of your user `.npmrc` to help it: an otherwise empty home directory, an empty environment, an empty store and an empty cache.
+Every package then has to be downloaded from the feed using the token, so if the install succeeds, the token works.
+
+The script creates no token and does not change your user `.npmrc`.
+It does reinstall the project's `node_modules`, from a store which is removed when the script ends.
+So the next time you run `pnpm install` in that project, pnpm removes `node_modules` and installs again (on a terminal, pnpm 11 asks before it does).
+The copy of your user `.npmrc` goes into a temporary directory that only you can read, which is removed when the script ends.
