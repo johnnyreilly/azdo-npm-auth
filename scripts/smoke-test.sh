@@ -22,8 +22,9 @@
 #
 # It creates no token and does not change your user .npmrc. It does reinstall
 # the project's node_modules, from a store which is removed when the script
-# ends: so the next time you run `pnpm install` in the project, pnpm will want
-# to remove node_modules and install again (it asks first). For macOS and Linux.
+# ends: so the next time you run `pnpm install` in the project, pnpm removes
+# node_modules and installs again (on a terminal, pnpm 11 asks before it does).
+# For macOS and Linux.
 
 set -euo pipefail
 

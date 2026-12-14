@@ -132,5 +132,5 @@ Every package then has to be downloaded from the feed using the token, so if the
 
 The script creates no token and does not change your user `.npmrc`.
 It does reinstall the project's `node_modules`, from a store which is removed when the script ends.
-So the next time you run `pnpm install` in that project, pnpm will want to remove `node_modules` and install again: it asks first on a terminal, and without one it stops with `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`.
+So the next time you run `pnpm install` in that project, pnpm removes `node_modules` and installs again (on a terminal, pnpm 11 asks before it does).
 The copy of your user `.npmrc` goes into a temporary directory that only you can read, which is removed when the script ends.
