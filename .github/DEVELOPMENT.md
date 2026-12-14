@@ -8,6 +8,11 @@ cd azdo-npm-auth
 pnpm install
 ```
 
+Use the versions of Node.js and pnpm that CI uses:
+
+- **Node.js** is the version in `.nvmrc`, which [nvm](https://github.com/nvm-sh/nvm) and similar tools read (`nvm use`).
+- **pnpm** is the version named by `packageManager` in `package.json`. [Corepack](https://github.com/nodejs/corepack) installs that version for you, and a pnpm you installed another way switches itself to it. A different major version of pnpm rewrites `pnpm-lock.yaml` in its own way.
+
 > This repository includes a list of suggested VS Code extensions.
 > It's a good idea to use [VS Code](https://code.visualstudio.com) and accept its suggestion to install them, as they'll help with development.
 
