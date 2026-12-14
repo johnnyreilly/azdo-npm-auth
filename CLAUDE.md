@@ -75,5 +75,5 @@ Uses **Changesets** for versioning and releases. Add a changeset with `pnpm chan
 
 ## Node/Tooling Versions
 
-- Node.js: >=20.12.0 (runtime), v22 in CI, v20.12.2 in `.nvmrc`
-- Package manager: pnpm v9
+- Node.js: >=20.12.0 for the published tool (`engines` in `package.json`); v22 for development, in CI and in `.nvmrc`
+- Package manager: pnpm, at the exact version named by `packageManager` in `package.json` (CI installs that one too)
