@@ -6,8 +6,12 @@ import { describe, expect, it } from "vitest";
 
 const repositoryRoot = new URL("../", import.meta.url);
 
+/** The text of a file, with the line endings Git has on Linux and macOS, however it was checked out */
 function read(relativePath: string): string {
-	return readFileSync(new URL(relativePath, repositoryRoot), "utf8");
+	return readFileSync(new URL(relativePath, repositoryRoot), "utf8").replaceAll(
+		"\r\n",
+		"\n",
+	);
 }
 
 const packageJson = JSON.parse(read("package.json")) as {
@@ -18,7 +22,7 @@ const packageJson = JSON.parse(read("package.json")) as {
 const prepareAction = read(".github/actions/prepare/action.yml");
 
 const workflows = readdirSync(new URL(".github/workflows/", repositoryRoot))
-	.filter((file) => file.endsWith(".yml"))
+	.filter((file) => /\.ya?ml$/.test(file))
 	.map((file): [file: string, content: string] => [
 		file,
 		read(`.github/workflows/${file}`),
@@ -58,8 +62,10 @@ describe("the workflows", () => {
 	);
 
 	it("ci.yml lets its jobs read the repository, and nothing more", () => {
-		expect(read(".github/workflows/ci.yml")).toMatch(
-			/^permissions:\n {2}contents: read\n\n/m,
-		);
+		const ci = read(".github/workflows/ci.yml");
+
+		expect(ci).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+		// a job with a permissions block of its own would have those instead
+		expect(ci).not.toMatch(/^[ \t]+permissions:/m);
 	});
 });
