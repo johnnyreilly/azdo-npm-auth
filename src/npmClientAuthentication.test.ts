@@ -183,11 +183,18 @@ describe.skipIf(process.platform === "win32")(
 					all: true,
 					cwd: projectDirectory,
 					env: {
-						// where a pnpm that is run through Corepack is already installed,
-						// so that it does not go looking for one to download
+						// If pnpm is run through Corepack, it must not go and download
+						// one: that is forbidden outright, and Corepack is told where
+						// the pnpm it has already installed is, which it would otherwise
+						// look for in the temporary home directory
+						COREPACK_ENABLE_NETWORK: "0",
 						COREPACK_HOME:
 							process.env.COREPACK_HOME ??
-							path.join(home.real, ".cache", "node", "corepack"),
+							path.join(
+								process.env.XDG_CACHE_HOME ?? path.join(home.real, ".cache"),
+								"node",
+								"corepack",
+							),
 						HOME: home.directory,
 						npm_config_update_notifier: "false",
 						PATH: process.env.PATH,

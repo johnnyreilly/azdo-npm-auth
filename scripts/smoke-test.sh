@@ -21,7 +21,9 @@
 # works.
 #
 # It creates no token and does not change your user .npmrc. It does reinstall
-# the project's node_modules. For macOS and Linux.
+# the project's node_modules, from a store which is removed when the script
+# ends: so the next time you run `pnpm install` in the project, pnpm will want
+# to remove node_modules and install again (it asks first). For macOS and Linux.
 
 set -euo pipefail
 
@@ -49,12 +51,13 @@ chmod 600 "$work_directory/home/.npmrc"
 
 cd "$project_directory"
 
-# COREPACK_HOME is kept, as if pnpm is run through Corepack then it is installed
-# there, and would otherwise be looked for in the empty home directory
+# COREPACK_HOME is given, as if pnpm is run through Corepack then that is where
+# it is installed, and it would otherwise be looked for (and not found, so
+# downloaded again) in the empty home directory
 if env -i \
 	PATH="$PATH" \
 	HOME="$work_directory/home" \
-	COREPACK_HOME="${COREPACK_HOME:-$HOME/.cache/node/corepack}" \
+	COREPACK_HOME="${COREPACK_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/node/corepack}" \
 	NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED="false" \
 	pnpm install \
 	--force \
