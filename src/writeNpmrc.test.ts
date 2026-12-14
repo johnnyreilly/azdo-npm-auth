@@ -184,12 +184,25 @@ describe("mergeNpmrcContent", () => {
 const mockReadFile =
 	vi.fn<(path: string, encoding: string) => Promise<string>>();
 const mockWriteFile = vi.fn<(path: string, content: string) => Promise<void>>();
+const mockOpen =
+	vi.fn<(path: string, flags: string, mode: number) => Promise<void>>();
+const mockChmod = vi.fn<(mode: number) => Promise<void>>();
+const mockClose = vi.fn<() => Promise<void>>();
 
+// the user .npmrc is written through a file handle: `open` gives one whose
+// `writeFile` reports to `mockWriteFile` along with the path it was opened for
 vi.mock("node:fs/promises", () => ({
+	open: async (filePath: string, flags: string, mode: number) => {
+		await mockOpen(filePath, flags, mode);
+
+		return {
+			chmod: (newMode: number) => mockChmod(newMode),
+			close: () => mockClose(),
+			writeFile: (content: string) => mockWriteFile(filePath, content),
+		};
+	},
 	readFile: (filePath: string, encoding: string) =>
 		mockReadFile(filePath, encoding),
-	writeFile: (filePath: string, content: string) =>
-		mockWriteFile(filePath, content),
 }));
 
 const homeDir = "/home/testuser";
@@ -285,6 +298,57 @@ describe("writeNpmrc", () => {
 		await expect(writeNpmrc({ npmrc: authBlock })).rejects.toThrow(
 			`Error writing users .npmrc to ${userNpmrcPath}: EACCES: permission denied`,
 		);
+	});
+
+	it("opens the user .npmrc for its owner only, and restricts it before the token is written", async () => {
+		mockReadFile.mockResolvedValue("engine-strict=true\n");
+		mockWriteFile.mockResolvedValue(undefined);
+
+		await writeNpmrc({ npmrc: authBlock });
+
+		expect(mockOpen).toHaveBeenCalledWith(userNpmrcPath, "w", 0o600);
+		expect(mockChmod).toHaveBeenCalledWith(0o600);
+		expect(mockChmod.mock.invocationCallOrder[0]).toBeLessThan(
+			mockWriteFile.mock.invocationCallOrder[0],
+		);
+		expect(mockClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("still writes, with a warning, when the user .npmrc cannot be restricted", async () => {
+		mockReadFile.mockResolvedValue("");
+		mockChmod.mockRejectedValueOnce(
+			new Error("EPERM: operation not permitted"),
+		);
+		mockWriteFile.mockResolvedValue(undefined);
+
+		const logger = { error: vi.fn(), info: vi.fn() };
+		await writeNpmrc({ logger, npmrc: authBlock });
+
+		expect(mockWriteFile).toHaveBeenCalledWith(userNpmrcPath, authBlock);
+		expect(logger.error).toHaveBeenCalledWith(
+			`Could not restrict ${userNpmrcPath} to its owner (EPERM: operation not permitted): other users of this machine may be able to read it`,
+		);
+		expect(mockClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("closes the user .npmrc when writing to it fails", async () => {
+		mockReadFile.mockResolvedValue("");
+		mockWriteFile.mockRejectedValue(new Error("disk full"));
+
+		await expect(writeNpmrc({ npmrc: authBlock })).rejects.toThrow("disk full");
+
+		expect(mockClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("throws a descriptive error when the user .npmrc cannot be opened", async () => {
+		mockReadFile.mockResolvedValue("");
+		mockOpen.mockRejectedValueOnce(new Error("EACCES: permission denied"));
+
+		await expect(writeNpmrc({ npmrc: authBlock })).rejects.toThrow(
+			`Error writing users .npmrc to ${userNpmrcPath}: EACCES: permission denied`,
+		);
+
+		expect(mockWriteFile).not.toHaveBeenCalled();
 	});
 
 	it("logs the path being written to", async () => {
