@@ -81,13 +81,6 @@ pnpm run test --coverage
 Note that [console-fail-test](https://github.com/JoshuaKGoldberg/console-fail-test) is enabled for all test runs.
 Calls to `console.log`, `console.warn`, and other console methods will cause a test to fail.
 
-### Tests that run npm and pnpm
-
-`src/npmClientAuthentication.test.ts` runs a real `npm install` and a real `pnpm install`, so both need to be on your `PATH`.
-It checks that those clients, given the user `.npmrc` this tool writes, send the token to the feed and can install from it.
-The feed is a stand-in registry which the test serves from `127.0.0.1`, and the home directory is a temporary one, so nothing leaves your machine, and your own `.npmrc` is neither read nor changed.
-These tests are skipped on Windows.
-
 ### Debugging Tests
 
 This repository includes a [VS Code launch configuration](https://code.visualstudio.com/docs/editor/debugging) for debugging unit tests.
